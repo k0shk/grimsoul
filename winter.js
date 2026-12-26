@@ -13,6 +13,8 @@ const msg={
  fromAuthor:['От автора','From the artist'],
  note:['Мне хотелось, чтобы каждый изгнанник нашёл на этой карте свою первую зиму. На картину ушло больше 250 итераций. Алтарь III я и то быстрее собрала!','I wanted every Exile to find their first winter on this map. It took over 250 iterations. Even my Level III Altar took less time to build!'],
  credit:['Grim Soul  ·  Новогодний конкурс  ·  Фан-арт с ИИ','Grim Soul  ·  Holiday Art Contest  ·  AI fan art'],
+ total:['Всего на двух сайтах','Totals across both sites'],views:['Просмотры','Views'],downloads:['Скачивания','Downloads'],
+ sending:['Загрузка…','Loading…'],direct:['Прямая ссылка','Direct link'],
  paper:['За партию кошка берёт 100 талеров, а плакат отдаёт бесплатно. В PDF уже есть поля. Для печати на A1 выберите «Фактический размер», на A2 — «Вписать в лист».','The cat charges 100 Thalers a game, but the poster is free. The PDF includes margins. Choose “Actual size” for A1 or “Fit to page” for A2.'],
  savePdf:['PDF для печати','Print PDF'],save:['Оригинал JPG','Original JPG'],size:['На русском · по 19,7 МБ','English · 19.7 MB each'],
  reset:['Сначала','Restart'],confirmReset:['Сбросить все находки и начать заново?','Clear your finds and play again?'],hint:['Подсказка','Hint'],all:['Вся картина','Full view'],plus:['Увеличить','Zoom in'],minus:['Уменьшить','Zoom out'],paws:['Следы','Paws'],keys:['Ключи','Keys'],
@@ -21,7 +23,8 @@ const msg={
  spot:['Ищите след лапки в круге','Look for a paw print in the circle'],item:['Ищите ключ в круге','Look for a key in the circle'],
  error:['Часть деталей не загрузилась.','Some details could not load.'],
  retry:['Повторить','Retry'],
- loading:['Загружаем детали','Loading details']
+ loading:['Загружаем оригинал','Loading full resolution'],
+ ready:['Оригинал загружен','Full resolution loaded']
 };
 const scenes=[
  // Name, story, thumbnail centre and width (reference width 1500), scene box, paw and key centres in master pixels
@@ -78,7 +81,7 @@ function render(){
    crop.style.backgroundPosition=((x-w/2)/(1500-w)*100)+'% '+((y-w/2.34)/(H/unit-w/1.17)*100)+'%';
    btn.onclick=()=>openViewer(i);rail.append(btn)
  });
- counts();arrows()
+ counts();arrows();drawTotals()
 }
 previousScene.onclick=()=>stepRail(-1);
 nextScene.onclick=()=>stepRail(1);
@@ -143,7 +146,7 @@ function select(i,focusScene=true){
 // Adjacent tiles overlap by a 16 px JPEG block so fractional zoom can't expose seams.
 const edge=1440,overlap=16,tiles=new Map();
 const loadNotice=$('#detailNotice'),loadText=$('#detailText'),retry=$('#retry');
-let wanted=[],frame=0;
+let wanted=[],frame=0,noticeTimer=0;
 function removeTile(tile){
  clearTimeout(tile.timer);
  if(tile.img){
@@ -157,9 +160,17 @@ function showProgress(){
  const loaded=wanted.filter(t=>t.state==='ready').length;
  const failed=wanted.some(t=>t.state==='failed');
  const pending=loaded<wanted.length;
- loadNotice.hidden=!pending;
+ const finished=!pending&&wanted.length&&hd.getAttribute('aria-busy')==='true';
  retry.hidden=!failed;
- if(pending)loadText.textContent=failed?t('error'):t('loading')+' '+loaded+' / '+wanted.length;
+ if(pending||!wanted.length||finished){
+  clearTimeout(noticeTimer);
+  loadNotice.hidden=!wanted.length;
+  if(pending)loadText.textContent=failed?t('error'):t('loading')+' '+loaded+' / '+wanted.length;
+  else if(finished){
+   loadText.textContent=t('ready')+(wanted.length===24?' · 8496 × 5760':'');
+   noticeTimer=setTimeout(()=>{loadNotice.hidden=true},1800)
+  }
+ }
  hd.setAttribute('aria-busy',String(pending))
 }
 function pump(){
@@ -174,14 +185,14 @@ function pump(){
 function startTile(tile){
  const img=new Image();
  tile.img=img;tile.state='loading';tile.tries++;
- img.alt='';img.draggable=false;img.decoding='async';
+ img.alt='';img.draggable=false;img.decoding='async';img.referrerPolicy='no-referrer';
  Object.assign(img.style,{left:100*tile.x/W+'%',top:100*tile.y/H+'%',width:100*tile.w/W+'%',height:100*tile.h/H+'%'});
  const active=()=>tiles.get(tile.path)===tile&&tile.img===img&&tile.state==='loading';
  const fail=()=>{
   if(!active())return;
   clearTimeout(tile.timer);tile.state='failed';
   img.onload=img.onerror=null;img.removeAttribute('src');
-  if(tile.tries<2){
+  if(tile.tries<3){
    tile.state='waiting';
    tile.timer=setTimeout(()=>{tile.state='queued';pump()},900)
   }
@@ -197,15 +208,17 @@ function startTile(tile){
   img.onload=img.onerror=null;
   tile.state='ready';hd.append(img);pump()
  };
- tile.timer=setTimeout(fail,40000);
- img.src=tile.path+(tile.tries>1?'?retry='+tile.tries:'')
+ // A blocked mirror must never prevent a final same-origin retry.
+ const mirror=location.hostname==='k0shk.github.io'?'https://grimsoul.olya-parkhimovich.chatgpt.site/':
+  location.hostname==='grimsoul.olya-parkhimovich.chatgpt.site'?'https://k0shk.github.io/grimsoul/':'';
+ const backup=tile.tries===2&&mirror;
+ tile.timer=setTimeout(fail,backup?12000:tile.tries===1?22000:60000);
+ img.src=backup?mirror+tile.path:tile.path+(tile.tries>1?'?retry='+tile.tries:'')
 }
 function updateTiles(){
  frame=0;
  if(!viewer.open)return;
- // At fit-to-screen size the overview already covers most displays.
- const low=$('#low');
- const detailed=current>=0||z>min*1.001||W*z*(window.devicePixelRatio||1)>2050||(low.complete&&!low.naturalWidth);
+ // Load the visible original even at 100%. The small overview is only a placeholder.
  // On tall screens the selected scene can sit above or below the viewport centre.
  let cx=(sw/2-left)/z,cy=(sh/2-topY)/z;
  if(current>=0){
@@ -213,8 +226,7 @@ function updateTiles(){
   if(Math.abs(fx-cx)*z<sw/2&&Math.abs(fy-cy)*z<sh/2){cx=fx;cy=fy}
  }
  const visible=[];
- if(detailed){
-  for(let y=0;y<H;y+=edge)for(let x=0;x<W;x+=edge){
+ for(let y=0;y<H;y+=edge)for(let x=0;x<W;x+=edge){
    if((x+edge)*z+left<=0||x*z+left>=sw||(y+edge)*z+topY<=0||y*z+topY>=sh)continue;
    const path='art/tiles/'+language+'-'+y/edge+'-'+x/edge+'.jpg';
    let tile=tiles.get(path);
@@ -225,7 +237,6 @@ function updateTiles(){
    }
    tile.distance=Math.hypot(x+edge/2-cx,y+edge/2-cy);
    visible.push(tile)
-  }
  }
  wanted=visible.sort((a,b)=>a.distance-b.distance);
  for(const tile of tiles.values())if(!wanted.includes(tile))removeTile(tile);
@@ -236,7 +247,7 @@ function queueTiles(){
 }
 function retryDetails(){
  if(!viewer.open)return;
- for(const tile of wanted)if(tile.state==='failed')tile.state='queued';
+ for(const tile of wanted)if(tile.state==='failed'){tile.tries=0;tile.state='queued'}
  pump()
 }
 retry.onclick=()=>{stage.focus({preventScroll:true});retryDetails()};
@@ -317,4 +328,86 @@ window.addEventListener('resize',()=>{
  const x=(sw/2-left)/z,y=(sh/2-topY)/z,f=z/min;
  resizeStage();moveTo(x,y,f*min)
 });
-render()
+// One anonymous event per visible page load or received file. The counter
+// runs independently of the viewer, links and local search progress.
+const counterURL='https://grimsoul-test.olya-parkhimovich.chatgpt.site/api/totals';
+let totals=null,viewStarted=false,lastCheck=0;
+function drawTotals(){
+ if(!totals)return;
+ for(const key of ['views','downloads'])$('#'+key).textContent=totals[key].toLocaleString(document.documentElement.lang)
+}
+async function syncTotals(kind){
+ if(!['k0shk.github.io','grimsoul.olya-parkhimovich.chatgpt.site'].includes(location.hostname))return;
+ lastCheck=Date.now();
+ const id=kind?Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''):'';
+ const url=counterURL+(kind?'?event='+kind+'&id='+id:'');
+ for(let attempt=0;attempt<(kind?2:1);attempt++){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8500);
+  try{
+   const response=await fetch(url,{method:kind?'POST':'GET',mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true,signal:controller.signal});
+   if(!response.ok)throw Error('Counter unavailable');
+   const data=await response.json();
+   if(!['views','downloads'].every(key=>Number.isSafeInteger(data[key])&&data[key]>=(totals?.[key]||0)))return;
+   totals=data;drawTotals();return
+  }catch{
+   if(!attempt&&kind)await new Promise(resolve=>setTimeout(resolve,1800))
+  }finally{clearTimeout(timer)}
+ }
+}
+function refresh(){
+ if(document.visibilityState!=='visible')return;
+ if(!viewStarted){viewStarted=true;syncTotals('views')}
+ else if(Date.now()-lastCheck>=60000)syncTotals()
+}
+document.addEventListener('visibilitychange',refresh);
+window.addEventListener('online',()=>{lastCheck=0;refresh()});
+setInterval(refresh,60000);
+
+// These are the exact sizes of the four published files, in bytes.
+const fileSizes={RU:{pdf:19733960,jpg:19729194},EN:{pdf:19719818,jpg:19715219}};
+function posterDownload(link,kind){
+ const label=link.querySelector('span');
+ link.addEventListener('click',async event=>{
+  if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!URL.createObjectURL||!window.ReadableStream||!('download' in link))return;
+  if(link.dataset.direct===link.href)return;
+  event.preventDefault();
+  if(link.hasAttribute('aria-busy'))return;
+  const url=link.href,expected=fileSizes[language][kind];
+  const controller=new AbortController();
+  let timer;
+  const watchdog=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),45000)};
+  link.setAttribute('aria-busy','true');
+  label.textContent=t('sending');
+  try{
+   watchdog();
+   const response=await fetch(url,{signal:controller.signal});
+   if(response.status!==200)throw Error('Missing file');
+   const reader=response.body.getReader(),chunks=[];
+   let bytes=0;
+   while(true){
+    const {value,done}=await reader.read();
+    if(done)break;
+    watchdog();bytes+=value.byteLength;
+    if(bytes>expected)throw Error('Unexpected size');
+    chunks.push(value);
+    label.textContent=kind.toUpperCase()+' · '+Math.floor(100*bytes/expected)+'%'
+   }
+   if(bytes!==expected)throw Error('Incomplete file');
+   const blob=new Blob(chunks,{type:kind==='pdf'?'application/pdf':'image/jpeg'});
+   const save=document.createElement('a');
+   save.href=URL.createObjectURL(blob);save.download=url.split('/').pop();
+   save.hidden=true;printBox.append(save);save.click();save.remove();
+   setTimeout(()=>URL.revokeObjectURL(save.href),60000);
+   if(event.isTrusted)syncTotals(kind)
+  }catch{
+   controller.abort();
+   // Keep an ordinary download available even if streaming is unsupported.
+   link.dataset.direct=url
+  }finally{
+   clearTimeout(timer);link.removeAttribute('aria-busy');
+   label.textContent=t(link.dataset.direct===link.href?'direct':label.dataset.t)
+  }
+ })
+}
+posterDownload($('#pdfFile'),'pdf');posterDownload($('#file'),'jpg');
+render();refresh()
