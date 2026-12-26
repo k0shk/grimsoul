@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="k0shk">
+<meta name="theme-color" content="#080f18">
+<title>Девять зим, девять жизней · Grim Soul</title>
+<meta name="description" content="Рассмотрите девять зим Лубении, найдите следы и ключи и скачайте новогодний плакат Grim Soul для печати.">
+<meta property="og:image" content="art/winter.jpg?v=2">
+<link rel="icon" href="emblem.svg">
+<link rel="preload" as="image" href="art/winter.jpg?v=2">
+<link rel="stylesheet" href="winter.css?v=6">
+<script defer src="winter.js?v=6"></script>
+</head>
+<body id="home">
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4.1" ry="9.3"/><path d="M3 12h18"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="paw" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><ellipse cx="8.5" cy="5.5" rx="2.3" ry="3.6" transform="rotate(-10 8.5 5.5)"/><ellipse cx="15.5" cy="5.5" rx="2.3" ry="3.6" transform="rotate(10 15.5 5.5)"/><ellipse cx="3.4" cy="10" rx="2" ry="3.2" transform="rotate(-22 3.4 10)"/><ellipse cx="20.6" cy="10" rx="2" ry="3.2" transform="rotate(22 20.6 10)"/><path d="M5 15Q12 5 19 15C24 22 18 23 15 21Q12 19 9 21C4 24 1 20 5 15"/></g></symbol>
+<symbol id="key" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="5"/><path d="m11 11 10 10m-3-3 3-3m-6 0 2-2"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6M6 10h8m-4-4v8"/></symbol>
+</defs></svg>
+<header><div class="wrap bar">
+<a class="brand" href="#home"><img src="emblem.svg" alt="">Grim Soul</a>
+<nav id="nav"><button data-open data-t="picture">Картина</button><a href="#scenes" data-t="scenes">Фрагменты</a><a href="#search" data-t="search">Поиск деталей</a><button data-print data-t="poster">Плакат</button></nav>
+<div class="lang"><svg><use href="#globe"/></svg><button lang="ru" data-lang="RU" aria-pressed="true">RU</button><i></i><button lang="en" data-lang="EN" aria-pressed="false">EN</button></div>
+<button id="menu" aria-expanded="false" aria-controls="nav" data-label="menu"><svg><path d="M2 5h20M2 12h20M2 19h20"/></svg></button>
+</div></header>
+<main>
+<section class="hero">
+<div class="heroArt"></div>
+<div class="wrap">
+<div class="eyebrow"><b class="rule"></b><span data-t="place">Лубения</span><i></i>2018 – 2026</div>
+<h1><span data-t="title">Девять зим,</span><em data-t="subtitle">девять жизней</em></h1>
+<p class="lead"><span data-t="one">У кошки девять жизней. У изгнанника была одна повозка.</span> <span data-t="two">Лодка пока его. Но кошка уже тасует карты…</span></p>
+<div class="actions">
+<button class="cta" data-open><svg><use href="#expand"/></svg><span data-t="look">Рассмотреть картину</span></button>
+<button class="cta ghost" data-print><svg><use href="#download"/></svg><span data-t="get">Скачать плакат</span></button>
+</div>
+</div>
+<div class="divider" aria-hidden="true"><span>✦</span><svg viewBox="0 0 48 32"><path d="M0 16h9L24 1l15 15h9m-9 0L24 31 9 16m4-8 11 17L35 8M13 24 24 7l11 17" fill="none" stroke-width=".85"/><path d="M24 0q1 15 15 16-14 1-15 16-1-15-15-16Q23 15 24 0" fill="currentColor" stroke="none"/></svg><span>✦</span></div>
+</section>
+<section id="scenes" class="wrap">
+<div class="row"><h2 data-t="gallery">Фрагменты картины</h2><span class="filler"></span>
+<button class="circle prev" data-label="prev" id="prev" aria-controls="rail" disabled><svg><use href="#chevron-right"/></svg></button>
+<button class="circle" data-label="next" id="next" aria-controls="rail"><svg><use href="#chevron-right"/></svg></button></div>
+<div id="rail"></div>
+</section>
+<section id="search" class="wrap">
+<div class="quest"><div class="eyebrow"><svg><use href="#paw"/></svg><span data-t="search">Поиск деталей</span></div>
+<h2 data-t="challenge">По следам кошки</h2>
+<p data-t="instructions"></p>
+<div class="counters"></div>
+<button data-open class="cta"><svg><use href="#zoom"/></svg><span data-t="play"></span></button>
+</div>
+<button id="overview" data-open data-label="look"><img class="map" alt="" width="8496" height="5760"><span><svg><use href="#expand"/></svg></span></button>
+</section>
+<aside class="wrap note" aria-labelledby="note-title">
+<h2 id="note-title" class="eyebrow"><span class="rule"></span><span data-t="fromAuthor">От автора</span><span class="rule"></span></h2>
+<p data-t="note">Мне хотелось, чтобы каждый изгнанник нашёл на этой карте свою первую зиму. На картину ушло больше 250 итераций. Алтарь III я и то быстрее собрала!</p>
+</aside>
+</main>
+<footer><div class="wrap"><span class="byline">© 2026 <span class="nick">k0shk</span></span><span data-t="credit"></span><button data-print><svg><use href="#download"/></svg><span data-t="get"></span></button></div></footer>
+<dialog id="print" data-label="get"><button class="circle exit" data-label="exit"><svg><use href="#close"/></svg></button>
+<div class="eyebrow">Grim Soul <i></i> 2018 – 2026</div><h2 data-t="get"></h2>
+<img class="map" alt="" width="8496" height="5760">
+<p data-t="paper"></p>
+<div class="formats">
+<a download class="cta" id="pdfFile"><svg aria-hidden="true"><use href="#download"/></svg><span data-t="savePdf"></span></a>
+<a download class="cta ghost" id="file"><svg aria-hidden="true"><use href="#download"/></svg><span data-t="save"></span></a>
+</div>
+<small><span data-t="size"></span><span>8496 × 5760 &nbsp;·&nbsp; sRGB</span></small>
+</dialog>
+<dialog id="viewer" data-label="look">
+<div class="vhead"><div class="counters" aria-live="polite"></div>
+<button id="tip" data-t="hint"></button><button class="circle exit" data-label="exit"><svg><use href="#close"/></svg></button></div>
+<div id="stage" tabindex="0" data-label="look"><div id="world"><img id="low" alt="" draggable="false"><div id="hd"></div><div id="markers"></div></div>
+<div id="detailNotice" hidden><span id="detailText" role="status"></span><button id="retry" data-t="retry" hidden></button></div>
+<div class="status" role="status"></div></div>
+<div id="story"><button class="circle prev" id="back" data-label="prev"><svg><use href="#chevron-right"/></svg></button>
+<div id="caption" aria-live="polite"></div><button class="circle" id="forward" data-label="next"><svg><use href="#chevron-right"/></svg></button></div>
+<div class="vfoot"><button id="fit" data-label="all"><svg><use href="#expand"/></svg><span data-t="all"></span></button>
+<div class="levels"><button id="out" data-label="minus">−</button><output id="percent"></output><button id="in" data-label="plus">+</button></div>
+<button data-print data-label="get"><svg><use href="#download"/></svg><span data-t="poster"></span></button></div>
+</dialog>
+</body></html>
