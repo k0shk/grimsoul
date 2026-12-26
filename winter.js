@@ -13,7 +13,6 @@ const msg={
  fromAuthor:['От автора','From the artist'],
  note:['Мне хотелось, чтобы каждый изгнанник нашёл на этой карте свою первую зиму. На картину ушло больше 250 итераций. Алтарь III я и то быстрее собрала!','I wanted every Exile to find their first winter on this map. It took over 250 iterations. Even my Level III Altar took less time to build!'],
  credit:['Grim Soul  ·  Новогодний конкурс  ·  Фан-арт с ИИ','Grim Soul  ·  Holiday Art Contest  ·  AI fan art'],
- total:['Всего на двух сайтах','Totals across both sites'],views:['Просмотры','Views'],downloads:['Скачивания','Downloads'],
  sending:['Загрузка…','Loading…'],direct:['Прямая ссылка','Direct link'],
  paper:['За партию кошка берёт 100 талеров, а плакат отдаёт бесплатно. В PDF уже есть поля. Для печати на A1 выберите «Фактический размер», на A2 — «Вписать в лист».','The cat charges 100 Thalers a game, but the poster is free. The PDF includes margins. Choose “Actual size” for A1 or “Fit to page” for A2.'],
  savePdf:['PDF для печати','Print PDF'],save:['Оригинал JPG','Original JPG'],size:['На русском · по 19,7 МБ','English · 19.7 MB each'],
@@ -81,7 +80,7 @@ function render(){
    crop.style.backgroundPosition=((x-w/2)/(1500-w)*100)+'% '+((y-w/2.34)/(H/unit-w/1.17)*100)+'%';
    btn.onclick=()=>openViewer(i);rail.append(btn)
  });
- counts();arrows();drawTotals()
+ counts();arrows()
 }
 previousScene.onclick=()=>stepRail(-1);
 nextScene.onclick=()=>stepRail(1);
@@ -328,40 +327,28 @@ window.addEventListener('resize',()=>{
  const x=(sw/2-left)/z,y=(sh/2-topY)/z,f=z/min;
  resizeStage();moveTo(x,y,f*min)
 });
-// One anonymous event per visible page load or received file. The counter
-// runs independently of the viewer, links and local search progress.
+// Write-only anonymous statistics. No totals or reporting keys on the public page.
 const counterURL='https://grimsoul-test.olya-parkhimovich.chatgpt.site/api/totals';
-let totals=null,viewStarted=false,lastCheck=0;
-function drawTotals(){
- if(!totals)return;
- for(const key of ['views','downloads'])$('#'+key).textContent=totals[key].toLocaleString(document.documentElement.lang)
-}
-async function syncTotals(kind){
+async function recordEvent(kind){
  if(!['k0shk.github.io','grimsoul.olya-parkhimovich.chatgpt.site'].includes(location.hostname))return;
- lastCheck=Date.now();
- const id=kind?Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''):'';
- const url=counterURL+(kind?'?event='+kind+'&id='+id:'');
- for(let attempt=0;attempt<(kind?2:1);attempt++){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8500);
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+ const url=counterURL+'?event='+kind+'&id='+id;
+ // Keep the same event key across retries. Do not store visitor identifiers.
+ for(const delay of [0,3000,45000]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
   try{
-   const response=await fetch(url,{method:kind?'POST':'GET',mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true,signal:controller.signal});
-   if(!response.ok)throw Error('Counter unavailable');
-   const data=await response.json();
-   if(!['views','downloads'].every(key=>Number.isSafeInteger(data[key])&&data[key]>=(totals?.[key]||0)))return;
-   totals=data;drawTotals();return
-  }catch{
-   if(!attempt&&kind)await new Promise(resolve=>setTimeout(resolve,1800))
-  }finally{clearTimeout(timer)}
+   const response=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,signal:controller.signal});
+   if(response.ok||response.status===400||response.status===403)return
+  }catch{}finally{clearTimeout(timer)}
  }
 }
-function refresh(){
+function countVisiblePage(){
  if(document.visibilityState!=='visible')return;
- if(!viewStarted){viewStarted=true;syncTotals('views')}
- else if(Date.now()-lastCheck>=60000)syncTotals()
+ document.removeEventListener('visibilitychange',countVisiblePage);
+ recordEvent('views')
 }
-document.addEventListener('visibilitychange',refresh);
-window.addEventListener('online',()=>{lastCheck=0;refresh()});
-setInterval(refresh,60000);
+document.addEventListener('visibilitychange',countVisiblePage);
 
 // These are the exact sizes of the four published files, in bytes.
 const fileSizes={RU:{pdf:19733960,jpg:19729194},EN:{pdf:19719818,jpg:19715219}};
@@ -398,7 +385,7 @@ function posterDownload(link,kind){
    save.href=URL.createObjectURL(blob);save.download=url.split('/').pop();
    save.hidden=true;printBox.append(save);save.click();save.remove();
    setTimeout(()=>URL.revokeObjectURL(save.href),60000);
-   if(event.isTrusted)syncTotals(kind)
+   if(event.isTrusted)recordEvent(kind)
   }catch{
    controller.abort();
    // Keep an ordinary download available even if streaming is unsupported.
@@ -410,4 +397,4 @@ function posterDownload(link,kind){
  })
 }
 posterDownload($('#pdfFile'),'pdf');posterDownload($('#file'),'jpg');
-render();refresh()
+render();countVisiblePage()

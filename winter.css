@@ -73,13 +73,6 @@ h2{font-size:clamp(2.2rem,3.25vw,4rem);letter-spacing:-.025em}
 footer{border-top:1px solid var(--line);background:#070d14;color:#a4abb6}
 footer .wrap{min-height:88px;padding-block:20px;justify-content:space-between;gap:20px;font-size:.94rem;flex-wrap:wrap}
 footer button,.vfoot button{color:var(--brass)}
-.credits{text-align:center;text-wrap:balance}
-.totals,.totals>span{display:flex;align-items:center;justify-content:center}
-.totals{gap:5px 22px;flex-wrap:wrap;margin-top:8px;font-size:.875rem;color:#c7ccd2}
-.totals>span{gap:6px;white-space:nowrap}
-.totals svg{width:17px;height:17px;color:var(--brass)}
-.totals b{color:#f3d5a1;font-weight:550;font-variant-numeric:tabular-nums}
-@media(max-width:480px){.totals{gap:6px 14px;font-size:.81rem}.totals>span{gap:4px}}
 #print a[aria-busy=true]{cursor:progress;filter:saturate(.55)}
 html:has(dialog[open]){overflow:hidden}
 dialog{border:1px solid var(--line);border-radius:7px;background:#0c1521;color:var(--ivory);padding:0}
