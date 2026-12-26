@@ -38,7 +38,9 @@ const scenes=[
  [['Эпическая кошка','Epic Cat'],['У изгнанников теперь есть Короб живого огня. А у Ночного гостя — личная жизнь. С кем у него свидание? Только без факелов!','The Exiles got the Pannier of Living Fire. The Night Guest got his evenings back. Who’s his date? No torches, please!'],[1246,851,232],[890,553,583,430],[6843,4821],[5970,4533]]
 ];
 let language=new URLSearchParams(location.search).get('lang')?.toUpperCase()==='EN'?'EN':'RU';
-const t=k=>msg[k][language==='EN'?1:0],loc=a=>a[language==='EN'?1:0],map=()=> 'art/map-'+language+'.jpg',full=()=> 'art/Nine-Winters-'+language+'.jpg';
+const t=k=>msg[k][language==='EN'?1:0],loc=a=>a[language==='EN'?1:0];
+const artURL=path=>'art/'+path+(language==='RU'?'?v=137':'');
+const map=()=>artURL('map-'+language+'.jpg'),full=()=>artURL('Nine-Winters-'+language+'.jpg');
 const rail=$('#rail'),viewer=$('#viewer'),printBox=$('#print'),stage=$('#stage'),world=$('#world'),hd=$('#hd');
 const W=8496,H=5760,unit=W/1500,found=new Set(),storage='nine-winters.136.finds';
 try{for(const n of JSON.parse(localStorage.getItem(storage)||'[]'))if(Number.isInteger(n)&&n>=0&&n<18)found.add(n)}catch{}
@@ -69,7 +71,7 @@ function render(){
  $$('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.lang===language)));
  $$('.map').forEach(el=>{el.src=map();el.alt=document.title});
  $('#file').href=full();
- $('#pdfFile').href='art/Nine-Winters-'+language+'-A1.pdf';
+ $('#pdfFile').href=artURL('Nine-Winters-'+language+'-A1.pdf');
  rail.replaceChildren();
  scenes.forEach(([title,,[x,y,w]],i)=>{
    let btn=document.createElement('button');btn.className='scene';
@@ -212,7 +214,8 @@ function startTile(tile){
   location.hostname==='grimsoul.olya-parkhimovich.chatgpt.site'?'https://k0shk.github.io/grimsoul/':'';
  const backup=tile.tries===2&&mirror;
  tile.timer=setTimeout(fail,backup?12000:tile.tries===1?22000:60000);
- img.src=backup?mirror+tile.path:tile.path+(tile.tries>1?'?retry='+tile.tries:'')
+ const retryQuery=(tile.path.includes('?')?'&':'?')+'retry='+tile.tries;
+ img.src=backup?mirror+tile.path:tile.path+(tile.tries>1?retryQuery:'')
 }
 function updateTiles(){
  frame=0;
@@ -227,7 +230,7 @@ function updateTiles(){
  const visible=[];
  for(let y=0;y<H;y+=edge)for(let x=0;x<W;x+=edge){
    if((x+edge)*z+left<=0||x*z+left>=sw||(y+edge)*z+topY<=0||y*z+topY>=sh)continue;
-   const path='art/tiles/'+language+'-'+y/edge+'-'+x/edge+'.jpg';
+   const path=artURL('tiles/'+language+'-'+y/edge+'-'+x/edge+'.jpg');
    let tile=tiles.get(path);
    if(!tile){
     const x0=Math.max(0,x-overlap),y0=Math.max(0,y-overlap);
@@ -351,7 +354,7 @@ function countVisiblePage(){
 document.addEventListener('visibilitychange',countVisiblePage);
 
 // These are the exact sizes of the four published files, in bytes.
-const fileSizes={RU:{pdf:19733960,jpg:19729194},EN:{pdf:19719818,jpg:19715219}};
+const fileSizes={RU:{pdf:19730653,jpg:19725887},EN:{pdf:19719818,jpg:19715219}};
 function posterDownload(link,kind){
  const label=link.querySelector('span');
  link.addEventListener('click',async event=>{
@@ -382,7 +385,7 @@ function posterDownload(link,kind){
    if(bytes!==expected)throw Error('Incomplete file');
    const blob=new Blob(chunks,{type:kind==='pdf'?'application/pdf':'image/jpeg'});
    const save=document.createElement('a');
-   save.href=URL.createObjectURL(blob);save.download=url.split('/').pop();
+   save.href=URL.createObjectURL(blob);save.download=new URL(url).pathname.split('/').pop();
    save.hidden=true;printBox.append(save);save.click();save.remove();
    setTimeout(()=>URL.revokeObjectURL(save.href),60000);
    if(event.isTrusted)recordEvent(kind)
